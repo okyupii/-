@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>卓球ゲーム 完成版</title>
+
+<style>
+
+body{
+margin:0;
+background:#111;
+color:white;
+font-family:sans-serif;
+text-align:center;
+}
+
+h1{
+margin:10px;
+}
+
+canvas{
+background:black;
+border:4px solid white;
+}
+
+button{
+padding:10px 20px;
+font-size:16px;
+margin:10px;
+cursor:pointer;
+}
+
+#menu{
+margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🏓 卓球バトル</h1>
+
+<div id="menu">
+<button onclick="startGame('pvp')">2人対戦</button>
+<button onclick="startGame('cpu')">CPU対戦</button>
+</div>
+
+<canvas id="game" width="800" height="450"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game")
+const ctx = canvas.getContext("2d")
+
+let mode = "pvp"
+let gameStarted = false
+
+let leftScore = 0
+let rightScore = 0
+
+const paddleHeight = 100
+const paddleWidth = 12
+
+let leftPaddle = {x:10,y:175,speed:6}
+let rightPaddle = {x:778,y:175,speed:6}
+
+let ball = {x:400,y:225,vx:5,vy:3,size:10}
+
+const keys = {}
+
+document.addEventListener("keydown",e=>keys[e.key]=true)
+document.addEventListener("keyup",e=>keys[e.key]=false)
+
+const hitSound = new Audio("hit.mp3")
+const wallSound = new Audio("wall.mp3")
+const scoreSound = new Audio("score.mp3")
+const bgm = new Audio("bgm.mp3")
+
+bgm.loop = true
+
+function startGame(selectedMode){
+
+mode = selectedMode
+gameStarted = true
+
+document.getElementById("menu").style.display="none"
+
+bgm.play()
+
+}
+
+function movePaddles(){
+
+if(!gameStarted) return
+
+if(keys["w"]) leftPaddle.y -= leftPaddle.speed
+if(keys["s"]) leftPaddle.y += leftPaddle.speed
+
+if(mode=="pvp"){
+
+if(keys["ArrowUp"]) rightPaddle.y -= rightPaddle.speed
+if(keys["ArrowDown"]) rightPaddle.y += rightPaddle.speed
+
+}else{
+
+if(ball.y > rightPaddle.y + paddleHeight/2){
+rightPaddle.y += 4
+}else{
+rightPaddle.y -= 4
+}
+
+}
+
+}
+
+function moveBall(){
+
+if(!gameStarted) return
+
+ball.x += ball.vx
+ball.y += ball.vy
+
+if(ball.y < 0 || ball.y > canvas.height){
+ball.vy *= -1
+wallSound.play()
+}
+
+}
+
+function paddleCollision(){
+
+if(ball.x < 22 &&
+ball.y > leftPaddle.y &&
+ball.y < leftPaddle.y + paddleHeight){
+
+let hit = ball.y - (leftPaddle.y + paddleHeight/2)
+
+ball.vx = -ball.vx * 1.05
+ball.vy = hit * 0.15
+
+hitSound.play()
+
+}
+
+if(ball.x > 768 &&
+ball.y > rightPaddle.y &&
+ball.y < rightPaddle.y + paddleHeight){
+
+let hit = ball.y - (rightPaddle.y + paddleHeight/2)
+
+ball.vx = -ball.vx * 1.05
+ball.vy = hit * 0.15
+
+hitSound.play()
+
+}
+
+}
+
+function scoreCheck(){
+
+if(ball.x < 0){
+
+rightScore++
+scoreSound.play()
+resetBall()
+
+}
+
+if(ball.x > canvas.width){
+
+leftScore++
+scoreSound.play()
+resetBall()
+
+}
+
+}
+
+function resetBall(){
+
+ball.x = 400
+ball.y = 225
+
+ball.vx = (Math.random()>0.5?5:-5)
+ball.vy = Math.random()*4-2
+
+}
+
+function drawNet(){
+
+for(let i=0;i<canvas.height;i+=20){
+ctx.fillRect(398,i,4,10)
+}
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+ctx.fillStyle="white"
+
+ctx.fillRect(leftPaddle.x,leftPaddle.y,paddleWidth,paddleHeight)
+ctx.fillRect(rightPaddle.x,rightPaddle.y,paddleWidth,paddleHeight)
+
+ctx.beginPath()
+ctx.arc(ball.x,ball.y,ball.size,0,Math.PI*2)
+ctx.fill()
+
+drawNet()
+
+ctx.font="40px Arial"
+ctx.fillText(leftScore,300,50)
+ctx.fillText(rightScore,480,50)
+
+if(!gameStarted){
+
+ctx.font="30px Arial"
+ctx.fillText("モードを選んでスタート",250,220)
+
+}
+
+}
+
+function checkWin(){
+
+if(leftScore==10){
+
+alert("左プレイヤーの勝ち！")
+resetGame()
+
+}
+
+if(rightScore==10){
+
+alert("右プレイヤーの勝ち！")
+resetGame()
+
+}
+
+}
+
+function resetGame(){
+
+leftScore = 0
+rightScore = 0
+
+resetBall()
+
+}
+
+function gameLoop(){
+
+movePaddles()
+moveBall()
+paddleCollision()
+scoreCheck()
+checkWin()
+draw()
+
+requestAnimationFrame(gameLoop)
+
+}
+
+gameLoop()
+
+</script>
+
+</body>
+</html>
